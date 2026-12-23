@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ночной деним</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&display=swap');
+:root{--a:#8fb4e8;--b:#0a1022;--c:#3a0d1c}
+body{margin:0;min-height:100vh;color:#f3ecee;font:15px -apple-system,sans-serif;background:radial-gradient(circle at 80% 0,var(--c),transparent 60%),var(--b);background-attachment:fixed;padding:env(safe-area-inset-top) 12px 40px;transition:.6s}
+body[data-s=spring]{--a:#f0a9c0;--b:#10201a;--c:#4a1638}
+body[data-s=summer]{--a:#ffc46b;--b:#1a0b10;--c:#7a1620}
+body[data-s=autumn]{--a:#e8833a;--b:#170c06;--c:#56200c}
+h1{font:italic 500 38px 'Cormorant Garamond',Georgia,serif;margin:18px 4px 10px}
+.g,.card,dialog{background:#ffffff14;border:1px solid #ffffff2b;border-radius:24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+input,select,button,textarea{font:inherit;color:inherit;background:#ffffff12;border:1px solid #ffffff26;border-radius:14px;padding:10px;min-width:0;box-sizing:border-box}
+option{color:#000}button{cursor:pointer}.main{background:var(--a);color:#14070a;font-weight:600}
+.g{padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{padding:8px}.card img,.ph{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:18px;background:var(--c);display:block}
+.card b{font:600 21px 'Cormorant Garamond',serif;color:var(--a)}
+.card div{margin:4px 2px}
+dialog{color:inherit;background:var(--b);width:88%;max-width:420px}dialog>*{width:100%;margin-bottom:8px}
+i.f{position:fixed;top:-30px;font-style:normal;pointer-events:none;animation:f linear infinite;opacity:.6}
+@keyframes f{to{transform:translateY(110vh) rotate(300deg)}}
+@media(prefers-reduced-motion:reduce){i.f{display:none}}
+</style></head><body>
+<h1>Ночной деним</h1>
+<div class="row" id="seasons"></div>
+<div class="g">
+<input id="q" placeholder="Модель">
+<select id="cond"></select>
+<input id="w" type="number" placeholder="W (талия)">
+<input id="l" type="number" placeholder="L (длина)">
+<input id="min" type="number" placeholder="Цена от">
+<input id="max" type="number" placeholder="Цена до">
+</div>
+<div class="row">
+<button id="fav">♡ Избранное</button>
+<select id="sort"><option value="new">Сначала новые</option><option value="up">Дешевле</option><option value="down">Дороже</option></select>
+<button id="reset">Сбросить</button>
+<button id="add" class="main" hidden>+ Добавить</button>
+<button id="team" hidden>Менеджеры</button>
+</div>
+<div id="list">Загружаем каталог…</div>
+<dialog id="form">
+<input id="fm" placeholder="Модель">
+<input id="fw" type="number" placeholder="W">
+<input id="fl" type="number" placeholder="L">
+<input id="fp" type="number" placeholder="Цена">
+<select id="fc"></select>
+<textarea id="fd" placeholder="Описание"></textarea>
+<input id="ff" type="file" accept="image/*">
+<button id="save" class="main">Сохранить</button>
+<button id="close">Отмена</button>
+</dialog>
+<script>
+// ВСТАВЬТЕ МЕЖДУ КАВЫЧЕК:
+const API='';        // ссылка из Apps Script (заканчивается на /exec)
+const CONTACT='';    // ваш username без @, куда пишут покупатели
+const CUR='₽';
+
+const $=id=>document.getElementById(id),tg=window.Telegram?.WebApp;
+tg?.ready();tg?.expand();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let items=[],role='buyer',onlyFav=false,edit=null,favs=JSON.parse(store.get('fav')||'[]');
+const conds=['Новые','Отличное','Хорошее','С потёртостями','Продано'];
+$('cond').innerHTML='<option value="">Любое состояние</option>'+conds.map(c=>`<option>${c}</option>`).join('');
+$('fc').innerHTML=conds.map(c=>`<option>${c}</option>`).join('');
+
+const S={winter:['Зима','❄'],spring:['Весна','🌸'],summer:['Лето','✨'],autumn:['Осень','🍂']};
+function season(k){
+ document.body.dataset.s=k;
+ document.querySelectorAll('i.f').forEach(e=>e.remove());
+ for(let n=0;n<18;n++){const e=document.createElement('i');e.className='f';e.textContent=S[k][1];
+  e.style.cssText=`left:${Math.random()*95}%;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*9}s`;document.body.append(e)}
+}
+for(const k in S){const b=document.createElement('button');b.textContent=S[k][0];b.onclick=()=>season(k);$('seasons').append(b)}
+const m=new Date().getMonth();season(m<2||m>10?'winter':m<5?'spring':m<8?'summer':'autumn');
+
+async function call(action,data={}){
+ const r=await(await fetch(API,{method:'POST',body:JSON.stringify({action,initData:tg?.initData||'',...data})})).json();
+ if(r.error)throw Error(r.error);
+ items=r.items;role=r.role;
+ $('add').hidden=role==='buyer';$('team').hidden=role!=='owner';draw();
+}
+function draw(){
+ const v=id=>$(id).value,n=(x,id,f)=>!v(id)||f(+x,+v(id));
+ let a=items.filter(i=>i.model.toLowerCase().includes(v('q').toLowerCase())&&(!v('cond')||i.cond===v('cond'))
+  &&n(i.w,'w',(x,y)=>x===y)&&n(i.l,'l',(x,y)=>x===y)&&n(i.price,'min',(x,y)=>x>=y)&&n(i.price,'max',(x,y)=>x<=y)&&(!onlyFav||favs.includes(i.id)));
+ a.sort((x,y)=>v('sort')==='up'?x.price-y.price:v('sort')==='down'?y.price-x.price:y.id-x.id);
+ $('list').innerHTML=a.map(i=>`<div class="card" data-id="${+i.id}">${i.img?`<img src="${esc(i.img)}" alt="">`:'<div class="ph"></div>'}
+ <div><b>${esc(i.price)} ${CUR}</b></div><div>${esc(i.model)}<br>W${esc(i.w)} L${esc(i.l)}, ${esc(i.cond)}</div><div>${esc(i.desc)}</div>
+ <button data-a="fav">${favs.includes(i.id)?'♥':'♡'}</button> <button data-a="buy" class="main">Написать</button>
+ ${role!=='buyer'?'<div><button data-a="edit">Изменить</button> <button data-a="del">Удалить</button></div>':''}</div>`).join('')||'Ничего не найдено. Измените фильтры.';
+}
+const fail=e=>alert('Не получилось: '+e.message);
+function openForm(i){
+ edit=i;$('fm').value=i?.model||'';$('fw').value=i?.w||'';$('fl').value=i?.l||'';$('fp').value=i?.price||'';
+ $('fc').value=i?.cond||conds[0];$('fd').value=i?.desc||'';$('ff').value='';$('form').showModal();
+}
+$('list').onclick=e=>{
+ const act=e.target.dataset.a;if(!act)return;
+ const id=+e.target.closest('.card').dataset.id,i=items.find(x=>x.id===id);
+ if(act==='fav'){favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];store.set('fav',JSON.stringify(favs));draw()}
+ if(act==='edit')openForm(i);
+ if(act==='del'&&confirm('Удалить «'+i.model+'»?'))call('del',{id}).catch(fail);
+ if(act==='buy'){const u=`https://t.me/${CONTACT}?text=`+encodeURIComponent(`Интересуют ${i.model} W${i.w} L${i.l}, ${i.price} ${CUR}`);
+  if(!CONTACT)alert('Продавец ещё не указал контакт');else tg?.openTelegramLink?tg.openTelegramLink(u):open(u)}
+};
+const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,900/b.width),c=document.createElement('canvas');
+ c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)};
+$('save').onclick=async()=>{
+ if(!$('fm').value||!$('fp').value)return alert('Укажите модель и цену');
+ $('save').disabled=true;
+ try{
+  const f=$('ff').files[0];
+  await call('save',{item:{id:edit?.id,img:edit?.img,model:$('fm').value,w:+$('fw').value,l:+$('fl').value,price:+$('fp').value,cond:$('fc').value,desc:$('fd').value},photo:f?await shrink(f):null});
+  $('form').close();
+ }catch(e){fail(e)}
+ $('save').disabled=false;
+};
+$('add').onclick=()=>openForm(null);$('close').onclick=()=>$('form').close();
+$('team').onclick=()=>{const id=prompt('Telegram ID менеджера (повторный ввод уберёт его):');if(id)call('manager',{id:id.trim()}).then(()=>alert('Готово')).catch(fail)};
+$('fav').onclick=()=>{onlyFav=!onlyFav;$('fav').classList.toggle('main',onlyFav);draw()};
+$('reset').onclick=()=>{['q','cond','w','l','min','max'].forEach(x=>$(x).value='');draw()};
+['q','cond','w','l','min','max','sort'].forEach(x=>$(x).oninput=draw);
+
+if(API)call('list').catch(e=>$('list').textContent='Каталог не загрузился: '+e.message);
+else{items=[{id:2,model:'Levi’s 501 (пример)',w:30,l:32,price:3500,cond:'Отличное'},{id:1,model:'Wrangler прямые (пример)',w:32,l:34,price:2200,cond:'Хорошее'}];draw()}
+</script></body></html>
