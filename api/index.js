@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { BOT_TOKEN, SUPABASE_URL, SUPABASE_KEY, OWNER_ID } = process.env;
+const { BOT_TOKEN, SUPABASE_KEY, OWNER_ID } = process.env, SUPABASE_URL = 'https://rszjitizncklivhjwhqt.supabase.co';
 
 async function db(path, method = 'GET', body, extra = {}) {
   const auth = SUPABASE_KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + SUPABASE_KEY } : {};
