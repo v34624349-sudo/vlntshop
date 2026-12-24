@@ -90,6 +90,7 @@ fav:()=>`<h2>Избранное</h2>${grid(items.filter(i=>fav.includes(i.id)))}
 prof:()=>`<h2>Профиль</h2><div class="g"><b>Панель автора</b><p>Объявления видят все покупатели.</p><button class="main" data-new>+ Разместить объявление</button></div><div class="g"><b>Демо панели автора: сезон</b><p>В готовом магазине это увидите только вы.</p><div class="two">${Object.keys(names).map(k=>`<button data-season="${k}" class="${manual===k?'main':''}">${names[k]}</button>`).join('')}<button data-season="" class="${manual?'':'main'}">Авто</button></div></div>`};
 function render(){
  $('app').innerHTML=views[tab]();
+ if(tab==='prof')$('app').insertAdjacentHTML('beforeend',`<div class="g">Ваш Telegram ID: ${tg?.initDataUnsafe?.user?.id||'не получен'}<br>Роль: ${myRole}</div>`);
  $('nav').innerHTML=[['home','⌂','Главная'],['fav','♡','Избранное'],['prof','◉','Профиль']].map(([k,i,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${i}<br>${n}</button>`).join('');
 }
 function open_(id){
@@ -136,14 +137,15 @@ function scene(){
 const pic=p=>p?`background:url(${p}) center/cover`:'';
 items.splice(0);
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+let myRole='жду сервер';
 async function api(action,data={}){
  try{
   const r=await(await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,initData:tg?.initData||'',...data})})).json();
   if(r.error)throw Error(r.error);
-  items.splice(0,items.length,...r.items);fav=r.fav;manual=r.season;
+  myRole=r.role;items.splice(0,items.length,...r.items);fav=r.fav;manual=r.season;
   document.body.classList.toggle('staff',r.role!=='buyer');document.body.classList.toggle('owner',r.role==='owner');
   season();render();return true;
- }catch(e){alert('Не получилось: '+e.message);return false}
+ }catch(e){myRole='ошибка: '+e.message.replace(/[<>&]/g,'');render();alert('Не получилось: '+e.message);return false}
 }
 let edit=null;
 const keep=()=>{try{localStorage.setItem('items',JSON.stringify(items));return true}catch(e){return false}};
