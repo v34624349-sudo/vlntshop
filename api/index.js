@@ -7,7 +7,7 @@ async function db(path, method = 'GET', body, extra = {}) {
   const r = await fetch(SUPABASE_URL + path, { method,
     headers: { apikey: SUPABASE_KEY, ...auth, 'Content-Type': raw ? 'image/jpeg' : 'application/json', ...extra },
     body: raw ? body : body && JSON.stringify(body) });
-  if (!r.ok) throw new Error('база ' + r.status);
+    if (!r.ok) throw new Error('база ' + r.status + ' ' + path.split('?')[0] + ' ' + (await r.text()).slice(0, 150));
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
