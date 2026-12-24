@@ -53,6 +53,7 @@ body[data-s=summer] #bg{background-image:linear-gradient(#0001,#0006),url(summer
 body[data-s=autumn] #bg{background-image:linear-gradient(#0001,#0006),url(autumn.webp)}
 #res{margin-top:12px}
 body:not(.staff) [data-edit],body:not(.staff) [data-sold],body:not(.staff) [data-del],body:not(.staff) .g:has([data-new]),body:not(.owner) .g:has([data-season]){display:none}
+body:not(.staff) nav [data-tab="prof"]{display:none}
 </style></head><body>
 <div id="bg"></div><svg id="sky" viewBox="0 0 400 860" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div id="man"></div><main id="app"></main>
 <div class="sheet" id="sheet" hidden></div>
@@ -80,18 +81,20 @@ function season(){
 const card=i=>`<div class="wrap"><button class="g item" data-open="${i.id}"><div class="ph" style="${pic(i.ph?.[0])}">${i.s}</div><b>${i.b} ${i.m}</b><span class="price">${i.p.toLocaleString('ru')} ₽</span><small>W${i.w} / L${i.l} · ${i.c}</small></button><button class="heart" data-like="${i.id}" aria-label="В избранное">${fav.includes(i.id)?'♥':'♡'}</button></div>`;
 const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<div class="g">Пока пусто</div>';
 function found(){
- const a=items.filter(i=>`${i.b} ${i.m} w${i.w} l${i.l} ${i.w}/${i.l} ${i.d}`.toLowerCase().includes(q.toLowerCase())&&(!size||i.w==size)&&(!model||i.m===model)&&(!len||i.l==len)&&(!cond||i.c===cond)&&(!max||i.p<=+max));
- if(sort)a.sort((x,y)=>sort==='Дешевле'?x.p-y.p:y.p-x.p);return grid(a);
+ const a=items.filter(i=>i.s!=='Продано'&&`${i.b} ${i.m} w${i.w} l${i.l} ${i.w}/${i.l} ${i.d}`.toLowerCase().includes(q.toLowerCase())&&(!size||i.w==size)&&(!model||i.m===model)&&(!len||i.l==len)&&(!cond||i.c===cond)&&(!max||i.p<=+max));
+ if(sort)a.sort((x,y)=>sort==='Дешевле'?x.p-y.p:y.p-x.p);if(!items.some(i=>i.s!=='Продано'))return `<div class="g" style="text-align:center">${myRole==='жду сервер'?'Открываем гардероб…':myRole.startsWith('ошибка')?'Каталог не загрузился. Откройте приложение заново.':'🦇<h2>Гардероб пуст</h2>Всё разобрали до рассвета.<br>Новая партия уже выходит из тени.'}</div>`;
+ return grid(a);
 }
 const sel=(id,t,a,v)=>`<select id="${id}"><option value="">${t}</option>${a.map(x=>`<option ${v==x?'selected':''}>${x}</option>`).join('')}</select>`;
 const views={
 home:()=>{const k=manual||auto,en={winter:'Winter',spring:'Spring',summer:'Summer',autumn:'Autumn'}[k];return `<div class="g top">VLNTshop.</div><input id="q" class="search" placeholder="⌕  Поиск по модели..." value="${q.replace(/"/g,'')}"><button data-adv class="fl">⚙ Фильтры</button>${adv?`<div class="g two">${sel('size','Любой W',[...new Set(items.map(i=>i.w))].sort(),size)}${sel('len','Любой L',[...new Set(items.map(i=>i.l))].sort(),len)}${sel('cond','Состояние',['Отличное','Хорошее'],cond)}${sel('sort','Сортировка',['Дешевле','Дороже'],sort)}<input id="max" type="number" placeholder="Цена до" value="${max}"><button data-reset>Сбросить</button></div>`:''}<div id="res">${found()}</div>`},
+sold:()=>`<h2>Продано</h2>${grid(items.filter(i=>i.s==='Продано'))}`,
 fav:()=>`<h2>Избранное</h2>${grid(items.filter(i=>fav.includes(i.id)))}`,
 prof:()=>`<h2>Профиль</h2><div class="g"><b>Панель автора</b><p>Объявления видят все покупатели.</p><button class="main" data-new>+ Разместить объявление</button></div><div class="g"><b>Демо панели автора: сезон</b><p>В готовом магазине это увидите только вы.</p><div class="two">${Object.keys(names).map(k=>`<button data-season="${k}" class="${manual===k?'main':''}">${names[k]}</button>`).join('')}<button data-season="" class="${manual?'':'main'}">Авто</button></div></div>`};
 function render(){
  $('app').innerHTML=views[tab]();
  if(tab==='prof')$('app').insertAdjacentHTML('beforeend',`<div class="g">Ваш Telegram ID: ${tg?.initDataUnsafe?.user?.id||'не получен'}<br>Роль: ${myRole}</div>`);
- $('nav').innerHTML=[['home','⌂','Главная'],['fav','♡','Избранное'],['prof','◉','Профиль']].map(([k,i,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${i}<br>${n}</button>`).join('');
+ $('nav').innerHTML=[['home','⌂','Главная'],['sold','✓','Продано'],['fav','♡','Избранное'],['prof','◉','Профиль']].map(([k,i,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${i}<br>${n}</button>`).join('');
 }
 function open_(id){
  const i=items.find(x=>x.id===id),sold=i.s==='Продано';
@@ -107,7 +110,7 @@ document.onclick=e=>{
  if('adv' in d){adv=!adv;render()}
  if('close' in d){$('sheet').hidden=true;render()}
  if(d.fav){const id=+d.fav;fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];api('fav',{ids:fav});open_(id)}
- if('buy' in d){const t=$('sheet').querySelector('h2').textContent;tg?.openTelegramLink('https://t.me/Dam0n1999?text='+encodeURIComponent('Здравствуйте! Хочу купить '+t))};
+ if('buy' in d){const t=$('sheet').querySelector('h2').textContent+', '+$('sheet').querySelector('p').textContent.split('·')[0].trim()+', '+$('sheet').querySelector('.price').textContent;tg?.openTelegramLink('https://t.me/Dam0n1999?text='+encodeURIComponent('Здравствуйте! Хочу купить '+t))};
  if('season' in d){manual=d.season||null;api('season',{season:manual});season();render()}
  if('reset' in d){q=size=sort=model=len=cond=max='';render()}
 };
