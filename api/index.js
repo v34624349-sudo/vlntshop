@@ -12,6 +12,11 @@ async function db(path, method = 'GET', body, extra = {}) {
   return t ? JSON.parse(t) : null;
 }
 
+const clean = (v, n = 80) => String(v ?? '').replace(/[<>"'&`\\]/g, '').slice(0, n);
+const num = v => Math.max(0, Math.min(1e7, Number(v) || 0));
+const PUB = SUPABASE_URL + '/storage/v1/object/public/photos/';
+const okPhoto = p => typeof p === 'string' && p.startsWith(PUB) && /^[\w.-]+$/.test(p.slice(PUB.length));
+
 function telegramUser(initData = '') {
   const p = new URLSearchParams(initData), hash = p.get('hash');
   p.delete('hash');
@@ -21,6 +26,8 @@ function telegramUser(initData = '') {
   if (sign !== hash || Date.now() / 1000 - p.get('auth_date') > 86400) return null;
   return JSON.parse(p.get('user'));
 }
+
+const ST = ['new', 'available', 'reserved', 'sold', 'soon'];
 
 module.exports = async (req, res) => {
   try {
@@ -39,28 +46,30 @@ module.exports = async (req, res) => {
       need(staff);
       const i = q.item, photos = [];
       for (const p of (i.ph || []).slice(0, 5)) {
-        if (!p.startsWith('data:')) { photos.push(p); continue; }
+        if (okPhoto(p)) { photos.push(p); continue; }
+        if (typeof p !== 'string' || !p.startsWith('data:image/jpeg;base64,') || p.length > 1500000) throw new Error('плохое фото');
         const name = crypto.randomUUID() + '.jpg';
         await db('/storage/v1/object/photos/' + name, 'POST', Buffer.from(p.split(',')[1], 'base64'));
         photos.push(SUPABASE_URL + '/storage/v1/object/public/photos/' + name);
       }
-      const row = { brand: i.b, model: i.m, w: i.w, l: i.l, price: i.p, condition: i.c, description: i.d, photos };
+      const row = { brand: clean(i.b), model: clean(i.m), w: num(i.w), l: num(i.l), price: num(i.p), condition: clean(i.c), description: clean(i.d, 1000), photos,
+        category: ['Джинсы', 'Куртки', 'Ботинки'].includes(i.cat) ? i.cat : 'Джинсы', size: clean(i.z, 12), status: ST.includes(i.st) ? i.st : 'available' };
       if (q.editId) await db('/rest/v1/products?id=eq.' + Number(q.editId), 'PATCH', row);
       else await db('/rest/v1/products', 'POST', row);
     }
     if (q.action === 'del') { need(staff); await db('/rest/v1/products?id=eq.' + id, 'DELETE'); }
     if (q.action === 'status') {
       need(staff);
-      await db('/rest/v1/products?id=eq.' + id, 'PATCH', { status: q.sold ? 'sold' : 'available' });
+      await db('/rest/v1/products?id=eq.' + id, 'PATCH', { status: ST.includes(q.status) ? q.status : 'available' });
     }
     if (q.action === 'fav') {
       await db('/rest/v1/favorites?user_id=eq.' + uid, 'DELETE');
-      const rows = (q.ids || []).map(x => ({ user_id: uid, product_id: Number(x) }));
+      const rows = [...new Set((q.ids || []).slice(0, 200).map(Number).filter(Number.isInteger))].map(x => ({ user_id: uid, product_id: Number(x) }));
       if (rows.length) await db('/rest/v1/favorites', 'POST', rows);
     }
     if (q.action === 'season') {
       need(owner);
-      await db('/rest/v1/settings', 'POST', { key: 'season', value: q.season || '' },
+      await db('/rest/v1/settings', 'POST', { key: 'season', value: ['winter', 'spring', 'summer', 'autumn'].includes(q.season) ? q.season : '' },
         { Prefer: 'resolution=merge-duplicates' });
     }
     if (q.action === 'manager') {
@@ -71,11 +80,12 @@ module.exports = async (req, res) => {
     const rows = await db('/rest/v1/products?status=neq.draft&order=id.desc');
     const fav = await db('/rest/v1/favorites?user_id=eq.' + uid);
     const season = await db('/rest/v1/settings?key=eq.season');
-    const label = { new: 'Новинка', sold: 'Продано' };
+    const label = { new: 'Новинка', reserved: 'Бронь', sold: 'Продано', soon: 'Скоро' };
     res.json({ role, season: season[0]?.value || null, fav: fav.map(f => f.product_id),
-      items: rows.map(r => ({ id: r.id, b: r.brand, m: r.model, w: r.w, l: r.l, p: r.price,
-        c: r.condition, d: r.description || '', ph: r.photos, s: label[r.status] || 'В наличии' })) });
+      items: rows.map(r => ({ id: r.id, b: clean(r.brand), m: clean(r.model), w: num(r.w), l: num(r.l), p: num(r.price),
+        cat: clean(r.category) || 'Джинсы', z: clean(r.size, 12), c: clean(r.condition), d: clean(r.description, 1000), ph: (r.photos || []).filter(okPhoto), s: label[r.status] || 'В наличии' })) });
   } catch (e) {
-    res.json({ error: e.message });
+    console.error(e.message);
+    res.json({ error: ['нет доступа', 'плохое фото'].includes(e.message) ? e.message : 'ошибка сервера' });
   }
 };
