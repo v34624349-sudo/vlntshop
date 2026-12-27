@@ -58,6 +58,8 @@ body:not(.staff) [data-edit],body:not(.staff) [data-sold],body:not(.staff) [data
 body[data-s] #bg{display:none}#hd{width:100%;max-width:480px;display:block;margin:0 auto -36px;-webkit-mask-image:linear-gradient(#000 55%,transparent 98%);mask-image:linear-gradient(#000 55%,transparent 98%)}#hd[hidden]{display:none}main{position:relative}
 #app .item{border:0;padding:0;border-radius:0}.ph{border-radius:0;box-shadow:0 12px 24px #000a}nav{background:#24131899!important;backdrop-filter:blur(14px)!important}nav button{font-size:11px}
 body:not(.staff) [data-st]{display:none}
+.bd{display:inline-block;padding:5px 12px;font:700 15px system-ui,sans-serif;text-transform:uppercase;border-radius:6px;background:#1f9d55;color:#fff;box-shadow:0 2px 8px #000a}
+.bd[data-b="Продано"]{background:#d62f2f}.bd[data-b="Бронь"],.bd[data-b="Скоро"]{background:#f5c518;color:#1a1400}
 </style></head><body>
 <div id="bg"></div><svg id="sky" viewBox="0 0 400 860" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div id="man"></div><video id="hd" src="header.mp4" autoplay muted loop playsinline></video><main id="app"></main>
 <div class="sheet" id="sheet" hidden></div>
@@ -86,7 +88,7 @@ let kat='';
 const inKat=i=>!kat||(i.cat||'Джинсы')===kat,stock=i=>i.s==='В наличии'||i.s==='Новинка',gone=i=>i.s==='Продано'||i.s==='Бронь';
 const sz=i=>(i.cat||'Джинсы')==='Джинсы'?`W${i.w} / L${i.l}`:`Размер ${i.z}`;
 const chips=()=>`<div style="display:flex;gap:6px;margin:10px 0">${['','Джинсы','Куртки','Ботинки'].map(k=>`<button class="${k===kat?'main':'fl'}" style="flex:1;padding:8px 2px;margin:0" data-kat="${k}">${k||'Все'}</button>`).join('')}</div>`;
-const card=i=>`<div class="wrap"><button class="g item" data-open="${i.id}"><div class="ph" style="${pic(i.ph?.[0])}">${i.s}</div><b>${i.b} ${i.m}</b><span class="price">${i.p.toLocaleString('ru')} ₽</span><small>${sz(i)} · ${i.c}</small></button><button class="heart" data-like="${i.id}" aria-label="В избранное">${fav.includes(i.id)?'♥':'♡'}</button></div>`;
+const card=i=>`<div class="wrap"><button class="g item" data-open="${i.id}"><div class="ph" style="${pic(i.ph?.[0])}"><span class="bd" data-b="${i.s}">${i.s}</span></div><b>${i.b} ${i.m}</b><span class="price">${i.p.toLocaleString('ru')} ₽</span><small>${sz(i)} · ${i.c}</small></button><button class="heart" data-like="${i.id}" aria-label="В избранное">${fav.includes(i.id)?'♥':'♡'}</button></div>`;
 const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<div class="g">Пока пусто</div>';
 function found(){
  const a=items.filter(i=>stock(i)&&inKat(i)&&`${i.b} ${i.m} w${i.w} l${i.l} ${i.w}/${i.l} ${i.d}`.toLowerCase().includes(q.toLowerCase())&&(!size||i.w==size)&&(!model||i.m===model)&&(!len||i.l==len)&&(!cond||i.c===cond)&&(!max||i.p<=+max));
@@ -111,7 +113,7 @@ function render(){
 }
 function open_(id){
  const i=items.find(x=>x.id===id),sold=gone(i);
- $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i.b} ${i.m}</h2><div style="display:flex;overflow:auto;gap:8px">${(i.ph?.length?i.ph:['']).map(p=>`<div class="ph" style="flex:0 0 100%;${pic(p)}">${i.s}</div>`).join('')}</div><span class="price">${i.p.toLocaleString('ru')} ₽</span><p>${sz(i)} · ${i.s}</p><hr><h3>Описание</h3><p>${i.d}</p><h3>Характеристики</h3><div class="spec"><span>Бренд</span><span>${i.b}</span><span>Модель</span><span>${i.m}</span><span>Размер</span><span>${sz(i)}</span><span>Состояние</span><span>${i.c}</span></div><div class="two">${[['available','В наличии'],['reserved','Бронь'],['sold','Продано'],['soon','Скоро']].map(([v,t])=>`<button class="fl" data-st="${v}" data-id="${i.id}">${t}</button>`).join('')}</div><br><div class="two"><button class="main" data-buy ${sold?'disabled':''}>${sold?i.s:i.s==='Скоро'?'Забронировать':'Купить'}</button><button data-fav="${id}">${fav.includes(id)?'♥ В избранном':'♡ В избранное'}</button></div><p id="note"></p><div class="two"><button data-edit="${id}">Изменить</button><button data-del="${id}">Удалить</button></div>`;
+ $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i.b} ${i.m}</h2><div style="display:flex;overflow:auto;gap:8px">${(i.ph?.length?i.ph:['']).map(p=>`<div class="ph" style="flex:0 0 100%;${pic(p)}"><span class="bd" data-b="${i.s}">${i.s}</span></div>`).join('')}</div><span class="price">${i.p.toLocaleString('ru')} ₽</span><p>${sz(i)} · ${i.s}</p><hr><h3>Описание</h3><p>${i.d}</p><h3>Характеристики</h3><div class="spec"><span>Бренд</span><span>${i.b}</span><span>Модель</span><span>${i.m}</span><span>Размер</span><span>${sz(i)}</span><span>Состояние</span><span>${i.c}</span></div><div class="two">${[['available','В наличии'],['reserved','Бронь'],['sold','Продано'],['soon','Скоро']].map(([v,t])=>`<button class="fl" data-st="${v}" data-id="${i.id}">${t}</button>`).join('')}</div><br><div class="two"><button class="main" data-buy ${sold?'disabled':''}>${sold?i.s:i.s==='Скоро'?'Забронировать':'Купить'}</button><button data-fav="${id}">${fav.includes(id)?'♥ В избранном':'♡ В избранное'}</button></div><p id="note"></p><div class="two"><button data-edit="${id}">Изменить</button><button data-del="${id}">Удалить</button></div>`;
  $('sheet').hidden=false;
 }
 document.onclick=e=>{
