@@ -54,9 +54,10 @@ body[data-s=autumn] #bg{background-image:linear-gradient(#0001,#0006),url(autumn
 #res{margin-top:12px}
 body:not(.staff) [data-edit],body:not(.staff) [data-sold],body:not(.staff) [data-del],body:not(.staff) .g:has([data-new]),body:not(.owner) .g:has([data-season]){display:none}
 .ava{width:64px;height:64px;border-radius:50%}
-#sky,#man{display:none}body,body[data-s]{background:radial-gradient(ellipse at 0 35%,#8e1f3038,transparent 55%),radial-gradient(ellipse at 100% 75%,#8e1f3028,transparent 55%),#0c080a;background-attachment:fixed}
+#sky,#man,#bg{display:none!important}#app{padding-top:0!important}body,body[data-s]{background:radial-gradient(ellipse at 0 35%,#8e1f3038,transparent 55%),radial-gradient(ellipse at 100% 75%,#8e1f3028,transparent 55%),#0c080a;background-attachment:fixed}
 body[data-s] #bg{display:none}#hd{width:100%;max-width:480px;display:block;margin:0 auto -36px;-webkit-mask-image:linear-gradient(#000 55%,transparent 98%);mask-image:linear-gradient(#000 55%,transparent 98%)}#hd[hidden]{display:none}main{position:relative}
 #app .item{border:0;padding:0;border-radius:0}.ph{border-radius:0;box-shadow:0 12px 24px #000a}nav{background:#24131899!important;backdrop-filter:blur(14px)!important}nav button{font-size:11px}
+body:not(.staff) [data-st]{display:none}
 </style></head><body>
 <div id="bg"></div><svg id="sky" viewBox="0 0 400 860" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div id="man"></div><video id="hd" src="header.mp4" autoplay muted loop playsinline></video><main id="app"></main>
 <div class="sheet" id="sheet" hidden></div>
@@ -81,11 +82,15 @@ function season(){
  for(let n=0;n<(s==='spring'?10:18);n++){const e=document.createElement('i');e.className='f';e.textContent=fx[s];
   e.style.cssText=`left:${Math.random()*92}%;animation-duration:${8+Math.random()*9}s;animation-delay:-${Math.random()*9}s`;document.body.append(e)}
 }
-const card=i=>`<div class="wrap"><button class="g item" data-open="${i.id}"><div class="ph" style="${pic(i.ph?.[0])}">${i.c==='Скоро'&&i.s!=='Продано'?'Скоро':i.s}</div><b>${i.b} ${i.m}</b><span class="price">${i.p.toLocaleString('ru')} ₽</span><small>W${i.w} / L${i.l} · ${i.c}</small></button><button class="heart" data-like="${i.id}" aria-label="В избранное">${fav.includes(i.id)?'♥':'♡'}</button></div>`;
+let kat='';
+const inKat=i=>!kat||(i.cat||'Джинсы')===kat,stock=i=>i.s==='В наличии'||i.s==='Новинка',gone=i=>i.s==='Продано'||i.s==='Бронь';
+const sz=i=>(i.cat||'Джинсы')==='Джинсы'?`W${i.w} / L${i.l}`:`Размер ${i.z}`;
+const chips=()=>`<div style="display:flex;gap:6px;margin:10px 0">${['','Джинсы','Куртки','Ботинки'].map(k=>`<button class="${k===kat?'main':'fl'}" style="flex:1;padding:8px 2px;margin:0" data-kat="${k}">${k||'Все'}</button>`).join('')}</div>`;
+const card=i=>`<div class="wrap"><button class="g item" data-open="${i.id}"><div class="ph" style="${pic(i.ph?.[0])}">${i.s}</div><b>${i.b} ${i.m}</b><span class="price">${i.p.toLocaleString('ru')} ₽</span><small>${sz(i)} · ${i.c}</small></button><button class="heart" data-like="${i.id}" aria-label="В избранное">${fav.includes(i.id)?'♥':'♡'}</button></div>`;
 const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<div class="g">Пока пусто</div>';
 function found(){
- const a=items.filter(i=>i.s!=='Продано'&&i.c!=='Скоро'&&`${i.b} ${i.m} w${i.w} l${i.l} ${i.w}/${i.l} ${i.d}`.toLowerCase().includes(q.toLowerCase())&&(!size||i.w==size)&&(!model||i.m===model)&&(!len||i.l==len)&&(!cond||i.c===cond)&&(!max||i.p<=+max));
- if(sort)a.sort((x,y)=>sort==='Дешевле'?x.p-y.p:y.p-x.p);if(!items.some(i=>i.s!=='Продано'&&i.c!=='Скоро'))return `<div class="g" style="text-align:center">${myRole==='жду сервер'?'Открываем гардероб…':myRole.startsWith('ошибка')?'Каталог не загрузился. Откройте приложение заново.':'🦇<h2>Гардероб пуст</h2>Всё разобрали до рассвета.<br>Новая партия уже выходит из тени.'}</div>`;
+ const a=items.filter(i=>stock(i)&&inKat(i)&&`${i.b} ${i.m} w${i.w} l${i.l} ${i.w}/${i.l} ${i.d}`.toLowerCase().includes(q.toLowerCase())&&(!size||i.w==size)&&(!model||i.m===model)&&(!len||i.l==len)&&(!cond||i.c===cond)&&(!max||i.p<=+max));
+ if(sort)a.sort((x,y)=>sort==='Дешевле'?x.p-y.p:y.p-x.p);if(!items.some(i=>stock(i)&&inKat(i)))return `<div class="g" style="text-align:center">${myRole==='жду сервер'?'Открываем гардероб…':myRole.startsWith('ошибка')?'Каталог не загрузился. Откройте приложение заново.':'🦇<h2>Гардероб пуст</h2>Всё разобрали до рассвета.<br>Новая партия уже выходит из тени.'}</div>`;
  return grid(a);
 }
 const sel=(id,t,a,v)=>`<select id="${id}"><option value="">${t}</option>${a.map(x=>`<option ${v==x?'selected':''}>${x}</option>`).join('')}</select>`;
@@ -95,18 +100,18 @@ function me(){
  return `<div class="g">${/^https:/.test(u.photo_url)?`<img class="ava" src="${c(u.photo_url)}" alt="">`:''}<h2>${c(u.first_name)||'Гость'}</h2>${u.username?'@'+c(u.username)+'<br>':''}${role}<br>В избранном: ${fav.length}<br><small>ID: ${c(u.id)}</small></div>`;
 }
 const views={
-home:()=>{const k=manual||auto,en={winter:'Winter',spring:'Spring',summer:'Summer',autumn:'Autumn'}[k];return `<input id="q" class="search" placeholder="⌕  Поиск по модели..." value="${q.replace(/"/g,'')}"><button data-adv class="fl">⚙ Фильтры</button>${adv?`<div class="g two">${sel('size','Любой W',[...new Set(items.map(i=>i.w))].sort(),size)}${sel('len','Любой L',[...new Set(items.map(i=>i.l))].sort(),len)}${sel('cond','Состояние',['Отличное','Хорошее'],cond)}${sel('sort','Сортировка',['Дешевле','Дороже'],sort)}<input id="max" type="number" placeholder="Цена до" value="${max}"><button data-reset>Сбросить</button></div>`:''}<div id="res">${found()}</div>`},
-soon:()=>`<h2>Скоро</h2>${grid(items.filter(i=>i.c==='Скоро'&&i.s!=='Продано'))}`,
-sold:()=>`<h2>Продано</h2>${grid(items.filter(i=>i.s==='Продано'))}`,
+home:()=>{const k=manual||auto,en={winter:'Winter',spring:'Spring',summer:'Summer',autumn:'Autumn'}[k];return `${chips()}<input id="q" class="search" placeholder="⌕  Поиск по модели..." value="${q.replace(/"/g,'')}"><button data-adv class="fl">⚙ Фильтры</button>${adv?`<div class="g two">${sel('size','Любой W',[...new Set(items.map(i=>i.w))].sort(),size)}${sel('len','Любой L',[...new Set(items.map(i=>i.l))].sort(),len)}${sel('cond','Состояние',['Отличное','Хорошее'],cond)}${sel('sort','Сортировка',['Дешевле','Дороже'],sort)}<input id="max" type="number" placeholder="Цена до" value="${max}"><button data-reset>Сбросить</button></div>`:''}<div id="res">${found()}</div>`},
+soon:()=>`<h2>Скоро</h2>${chips()}${grid(items.filter(i=>i.s==='Скоро'&&inKat(i)))}`,
+sold:()=>`<h2>Бронь и продано</h2>${chips()}${grid(items.filter(i=>gone(i)&&inKat(i)))}`,
 fav:()=>`<h2>Избранное</h2>${grid(items.filter(i=>fav.includes(i.id)))}`,
 prof:()=>`<h2>Профиль</h2>${me()}<div class="g"><b>Панель автора</b><p>Объявления видят все покупатели.</p><button class="main" data-new>+ Разместить объявление</button></div><div class="g"><b>Сезон магазина</b><p>Это видите только вы.</p><div class="two">${Object.keys(names).map(k=>`<button data-season="${k}" class="${manual===k?'main':''}">${names[k]}</button>`).join('')}<button data-season="" class="${manual?'':'main'}">Авто</button></div></div>`};
 function render(){
  $('app').innerHTML=views[tab]();$('hd').hidden=tab!=='home';
- $('nav').innerHTML=[['home','⌂','Главная'],['soon','◷','Скоро'],['sold','✓','Продано'],['fav','♡','Избранное'],['prof','◉','Профиль']].map(([k,i,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${i}<br>${n}</button>`).join('');
+ $('nav').innerHTML=[['home','⌂','Главная'],['soon','◷','Скоро'],['sold','✓','Бронь'],['fav','♡','Избранное'],['prof','◉','Профиль']].map(([k,i,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${i}<br>${n}</button>`).join('');
 }
 function open_(id){
- const i=items.find(x=>x.id===id),sold=i.s==='Продано';
- $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i.b} ${i.m}</h2><div style="display:flex;overflow:auto;gap:8px">${(i.ph?.length?i.ph:['']).map(p=>`<div class="ph" style="flex:0 0 100%;${pic(p)}">${i.s}</div>`).join('')}</div><span class="price">${i.p.toLocaleString('ru')} ₽</span><p>W${i.w} / L${i.l} · ${sold?'Продано':'● В наличии'}</p><hr><h3>Описание</h3><p>${i.d}</p><h3>Характеристики</h3><div class="spec"><span>Бренд</span><span>${i.b}</span><span>Модель</span><span>${i.m}</span><span>Размер (W/L)</span><span>W${i.w} / L${i.l}</span><span>Состояние</span><span>${i.c}</span></div><br><div class="two"><button class="main" data-buy ${sold?'disabled':''}>${sold?'Продано':i.c==='Скоро'?'Забронировать':'Купить'}</button><button data-fav="${id}">${fav.includes(id)?'♥ В избранном':'♡ В избранное'}</button></div><p id="note"></p><div class="two"><button data-edit="${id}">Изменить</button><button data-sold="${id}">${sold?'Вернуть в наличие':'Отметить проданным'}</button><button data-del="${id}">Удалить</button></div>`;
+ const i=items.find(x=>x.id===id),sold=gone(i);
+ $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i.b} ${i.m}</h2><div style="display:flex;overflow:auto;gap:8px">${(i.ph?.length?i.ph:['']).map(p=>`<div class="ph" style="flex:0 0 100%;${pic(p)}">${i.s}</div>`).join('')}</div><span class="price">${i.p.toLocaleString('ru')} ₽</span><p>${sz(i)} · ${i.s}</p><hr><h3>Описание</h3><p>${i.d}</p><h3>Характеристики</h3><div class="spec"><span>Бренд</span><span>${i.b}</span><span>Модель</span><span>${i.m}</span><span>Размер</span><span>${sz(i)}</span><span>Состояние</span><span>${i.c}</span></div><div class="two">${[['available','В наличии'],['reserved','Бронь'],['sold','Продано'],['soon','Скоро']].map(([v,t])=>`<button class="fl" data-st="${v}" data-id="${i.id}">${t}</button>`).join('')}</div><br><div class="two"><button class="main" data-buy ${sold?'disabled':''}>${sold?i.s:i.s==='Скоро'?'Забронировать':'Купить'}</button><button data-fav="${id}">${fav.includes(id)?'♥ В избранном':'♡ В избранное'}</button></div><p id="note"></p><div class="two"><button data-edit="${id}">Изменить</button><button data-del="${id}">Удалить</button></div>`;
  $('sheet').hidden=false;
 }
 document.onclick=e=>{
@@ -162,7 +167,7 @@ let edit=null;
 const keep=()=>{try{localStorage.setItem('items',JSON.stringify(items));return true}catch(e){return false}};
 function form(i){
  edit=i;const f=(k,t,type='text')=>`<input id="f_${k}" type="${type}" placeholder="${t}" value="${i?.[k]??''}">`;
- $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i?'Изменить':'Новое объявление'}</h2><div class="two">${f('b','Бренд')}${f('m','Модель')}${f('w','Размер W','number')}${f('l','Размер L','number')}${f('p','Цена, ₽','number')}<select id="f_c">${['Новые','Отличное','Хорошее','Скоро'].map(c=>`<option ${i?.c===c?'selected':''}>${c}</option>`).join('')}</select></div><p>${f('d','Описание и замеры')}</p><p>Фото (до 5)<br><input id="f_ph" type="file" accept="image/*" multiple></p><button class="main" data-save>Опубликовать</button><p id="note"></p>`;
+ $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i?'Изменить':'Новое объявление'}</h2><div class="two"><select id="f_cat">${['Джинсы','Куртки','Ботинки'].map(c=>`<option ${i?.cat===c?'selected':''}>${c}</option>`).join('')}</select><select id="f_st">${[['available','В наличии'],['reserved','Бронь'],['sold','Продано'],['soon','Скоро']].map(([v,t])=>`<option value="${v}" ${i?.s===t?'selected':''}>${t}</option>`).join('')}</select>${f('z','Размер куртки/ботинок')}${f('b','Бренд')}${f('m','Модель')}${f('w','W (только джинсы)','number')}${f('l','L (только джинсы)','number')}${f('p','Цена, ₽','number')}<select id="f_c">${['Новые','Отличное','Хорошее'].map(c=>`<option ${i?.c===c?'selected':''}>${c}</option>`).join('')}</select></div><p>${f('d','Описание и замеры')}</p><p>Фото (до 5)<br><input id="f_ph" type="file" accept="image/*" multiple></p><button class="main" data-save>Опубликовать</button><p id="note"></p>`;
  $('sheet').hidden=false;
 }
 const small=async f=>{const b=await createImageBitmap(f),k=Math.min(1,600/b.width),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
@@ -170,15 +175,16 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=id=>items.find(x=>x.id===+id);
  if('new' in d)form(null);
  if(d.edit)form(find(d.edit));
- if(d.sold){const i=find(d.sold);if(!await api('status',{id:i.id,sold:i.s!=='Продано'}))return;open_(+d.sold)}
+  if(d.st){if(!await api('status',{id:+d.id,status:d.st}))return;render();open_(+d.id)}
+  if('kat' in d){kat=d.kat;render()}
  if(d.del){if(!d.sure){d.sure=1;b.textContent='Точно удалить?';return}if(!await api('del',{id:+d.del}))return;$('sheet').hidden=true;render()}
  if('save' in d){
   const v=k=>$('f_'+k).value.replace(/[<>"&]/g,'').trim();
-  if(!v('b')||!v('m')||!v('w')||!v('l')||!v('p')){$('note').textContent='Заполните бренд, модель, W, L и цену';return}
+  if(!v('b')||!v('m')||!v('p')||(v('cat')==='Джинсы'?!v('w')||!v('l'):!v('z'))){$('note').textContent='Заполните бренд, модель, размер и цену';return}
   b.disabled=true;
   try{
    const files=[...$('f_ph').files].slice(0,5);
-   const i={id:edit?.id||Date.now(),b:v('b'),m:v('m'),w:+v('w'),l:+v('l'),p:+v('p'),c:v('c'),d:v('d'),s:edit?.s||'Новинка',ph:files.length?await Promise.all(files.map(small)):edit?.ph||[]};
+   const i={id:edit?.id||Date.now(),b:v('b'),m:v('m'),w:+v('w'),l:+v('l'),p:+v('p'),c:v('c'),d:v('d'),cat:v('cat'),z:v('z'),st:v('st'),s:edit?.s||'В наличии',ph:files.length?await Promise.all(files.map(small)):edit?.ph||[]};
    const n=items.findIndex(x=>x.id===i.id),old=items.slice();
    
    if(!await api('save',{item:i,editId:edit?.id})){b.disabled=false;return}
