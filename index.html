@@ -53,9 +53,12 @@ body[data-s=summer] #bg{background-image:linear-gradient(#0001,#0006),url(summer
 body[data-s=autumn] #bg{background-image:linear-gradient(#0001,#0006),url(autumn.webp)}
 #res{margin-top:12px}
 body:not(.staff) [data-edit],body:not(.staff) [data-sold],body:not(.staff) [data-del],body:not(.staff) .g:has([data-new]),body:not(.owner) .g:has([data-season]){display:none}
-body:not(.staff) nav [data-tab="prof"]{display:none}
+.ava{width:64px;height:64px;border-radius:50%}
+#sky,#man{display:none}body,body[data-s]{background:radial-gradient(ellipse at 0 35%,#8e1f3038,transparent 55%),radial-gradient(ellipse at 100% 75%,#8e1f3028,transparent 55%),#0c080a;background-attachment:fixed}
+body[data-s] #bg{display:none}#hd{width:100%;max-width:480px;display:block;margin:0 auto -36px;-webkit-mask-image:linear-gradient(#000 55%,transparent 98%);mask-image:linear-gradient(#000 55%,transparent 98%)}#hd[hidden]{display:none}main{position:relative}
+#app .item{border:0;padding:0;border-radius:0}.ph{border-radius:0;box-shadow:0 12px 24px #000a}nav{background:#24131899!important;backdrop-filter:blur(14px)!important}nav button{font-size:11px}
 </style></head><body>
-<div id="bg"></div><svg id="sky" viewBox="0 0 400 860" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div id="man"></div><main id="app"></main>
+<div id="bg"></div><svg id="sky" viewBox="0 0 400 860" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div id="man"></div><video id="hd" src="header.mp4" autoplay muted loop playsinline></video><main id="app"></main>
 <div class="sheet" id="sheet" hidden></div>
 <nav id="nav"></nav>
 <script>
@@ -78,27 +81,32 @@ function season(){
  for(let n=0;n<(s==='spring'?10:18);n++){const e=document.createElement('i');e.className='f';e.textContent=fx[s];
   e.style.cssText=`left:${Math.random()*92}%;animation-duration:${8+Math.random()*9}s;animation-delay:-${Math.random()*9}s`;document.body.append(e)}
 }
-const card=i=>`<div class="wrap"><button class="g item" data-open="${i.id}"><div class="ph" style="${pic(i.ph?.[0])}">${i.s}</div><b>${i.b} ${i.m}</b><span class="price">${i.p.toLocaleString('ru')} ₽</span><small>W${i.w} / L${i.l} · ${i.c}</small></button><button class="heart" data-like="${i.id}" aria-label="В избранное">${fav.includes(i.id)?'♥':'♡'}</button></div>`;
+const card=i=>`<div class="wrap"><button class="g item" data-open="${i.id}"><div class="ph" style="${pic(i.ph?.[0])}">${i.c==='Скоро'&&i.s!=='Продано'?'Скоро':i.s}</div><b>${i.b} ${i.m}</b><span class="price">${i.p.toLocaleString('ru')} ₽</span><small>W${i.w} / L${i.l} · ${i.c}</small></button><button class="heart" data-like="${i.id}" aria-label="В избранное">${fav.includes(i.id)?'♥':'♡'}</button></div>`;
 const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<div class="g">Пока пусто</div>';
 function found(){
- const a=items.filter(i=>i.s!=='Продано'&&`${i.b} ${i.m} w${i.w} l${i.l} ${i.w}/${i.l} ${i.d}`.toLowerCase().includes(q.toLowerCase())&&(!size||i.w==size)&&(!model||i.m===model)&&(!len||i.l==len)&&(!cond||i.c===cond)&&(!max||i.p<=+max));
- if(sort)a.sort((x,y)=>sort==='Дешевле'?x.p-y.p:y.p-x.p);if(!items.some(i=>i.s!=='Продано'))return `<div class="g" style="text-align:center">${myRole==='жду сервер'?'Открываем гардероб…':myRole.startsWith('ошибка')?'Каталог не загрузился. Откройте приложение заново.':'🦇<h2>Гардероб пуст</h2>Всё разобрали до рассвета.<br>Новая партия уже выходит из тени.'}</div>`;
+ const a=items.filter(i=>i.s!=='Продано'&&i.c!=='Скоро'&&`${i.b} ${i.m} w${i.w} l${i.l} ${i.w}/${i.l} ${i.d}`.toLowerCase().includes(q.toLowerCase())&&(!size||i.w==size)&&(!model||i.m===model)&&(!len||i.l==len)&&(!cond||i.c===cond)&&(!max||i.p<=+max));
+ if(sort)a.sort((x,y)=>sort==='Дешевле'?x.p-y.p:y.p-x.p);if(!items.some(i=>i.s!=='Продано'&&i.c!=='Скоро'))return `<div class="g" style="text-align:center">${myRole==='жду сервер'?'Открываем гардероб…':myRole.startsWith('ошибка')?'Каталог не загрузился. Откройте приложение заново.':'🦇<h2>Гардероб пуст</h2>Всё разобрали до рассвета.<br>Новая партия уже выходит из тени.'}</div>`;
  return grid(a);
 }
 const sel=(id,t,a,v)=>`<select id="${id}"><option value="">${t}</option>${a.map(x=>`<option ${v==x?'selected':''}>${x}</option>`).join('')}</select>`;
+function me(){
+ const u=tg?.initDataUnsafe?.user||{},c=v=>String(v||'').replace(/[<>"'&]/g,'');
+ const role={owner:'Владелец',manager:'Менеджер',buyer:'Покупатель'}[myRole]||'';
+ return `<div class="g">${/^https:/.test(u.photo_url)?`<img class="ava" src="${c(u.photo_url)}" alt="">`:''}<h2>${c(u.first_name)||'Гость'}</h2>${u.username?'@'+c(u.username)+'<br>':''}${role}<br>В избранном: ${fav.length}<br><small>ID: ${c(u.id)}</small></div>`;
+}
 const views={
-home:()=>{const k=manual||auto,en={winter:'Winter',spring:'Spring',summer:'Summer',autumn:'Autumn'}[k];return `<div class="g top">VLNTshop.</div><input id="q" class="search" placeholder="⌕  Поиск по модели..." value="${q.replace(/"/g,'')}"><button data-adv class="fl">⚙ Фильтры</button>${adv?`<div class="g two">${sel('size','Любой W',[...new Set(items.map(i=>i.w))].sort(),size)}${sel('len','Любой L',[...new Set(items.map(i=>i.l))].sort(),len)}${sel('cond','Состояние',['Отличное','Хорошее'],cond)}${sel('sort','Сортировка',['Дешевле','Дороже'],sort)}<input id="max" type="number" placeholder="Цена до" value="${max}"><button data-reset>Сбросить</button></div>`:''}<div id="res">${found()}</div>`},
+home:()=>{const k=manual||auto,en={winter:'Winter',spring:'Spring',summer:'Summer',autumn:'Autumn'}[k];return `<input id="q" class="search" placeholder="⌕  Поиск по модели..." value="${q.replace(/"/g,'')}"><button data-adv class="fl">⚙ Фильтры</button>${adv?`<div class="g two">${sel('size','Любой W',[...new Set(items.map(i=>i.w))].sort(),size)}${sel('len','Любой L',[...new Set(items.map(i=>i.l))].sort(),len)}${sel('cond','Состояние',['Отличное','Хорошее'],cond)}${sel('sort','Сортировка',['Дешевле','Дороже'],sort)}<input id="max" type="number" placeholder="Цена до" value="${max}"><button data-reset>Сбросить</button></div>`:''}<div id="res">${found()}</div>`},
+soon:()=>`<h2>Скоро</h2>${grid(items.filter(i=>i.c==='Скоро'&&i.s!=='Продано'))}`,
 sold:()=>`<h2>Продано</h2>${grid(items.filter(i=>i.s==='Продано'))}`,
 fav:()=>`<h2>Избранное</h2>${grid(items.filter(i=>fav.includes(i.id)))}`,
-prof:()=>`<h2>Профиль</h2><div class="g"><b>Панель автора</b><p>Объявления видят все покупатели.</p><button class="main" data-new>+ Разместить объявление</button></div><div class="g"><b>Демо панели автора: сезон</b><p>В готовом магазине это увидите только вы.</p><div class="two">${Object.keys(names).map(k=>`<button data-season="${k}" class="${manual===k?'main':''}">${names[k]}</button>`).join('')}<button data-season="" class="${manual?'':'main'}">Авто</button></div></div>`};
+prof:()=>`<h2>Профиль</h2>${me()}<div class="g"><b>Панель автора</b><p>Объявления видят все покупатели.</p><button class="main" data-new>+ Разместить объявление</button></div><div class="g"><b>Сезон магазина</b><p>Это видите только вы.</p><div class="two">${Object.keys(names).map(k=>`<button data-season="${k}" class="${manual===k?'main':''}">${names[k]}</button>`).join('')}<button data-season="" class="${manual?'':'main'}">Авто</button></div></div>`};
 function render(){
- $('app').innerHTML=views[tab]();
- if(tab==='prof')$('app').insertAdjacentHTML('beforeend',`<div class="g">Ваш Telegram ID: ${tg?.initDataUnsafe?.user?.id||'не получен'}<br>Роль: ${myRole}</div>`);
- $('nav').innerHTML=[['home','⌂','Главная'],['sold','✓','Продано'],['fav','♡','Избранное'],['prof','◉','Профиль']].map(([k,i,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${i}<br>${n}</button>`).join('');
+ $('app').innerHTML=views[tab]();$('hd').hidden=tab!=='home';
+ $('nav').innerHTML=[['home','⌂','Главная'],['soon','◷','Скоро'],['sold','✓','Продано'],['fav','♡','Избранное'],['prof','◉','Профиль']].map(([k,i,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${i}<br>${n}</button>`).join('');
 }
 function open_(id){
  const i=items.find(x=>x.id===id),sold=i.s==='Продано';
- $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i.b} ${i.m}</h2><div style="display:flex;overflow:auto;gap:8px">${(i.ph?.length?i.ph:['']).map(p=>`<div class="ph" style="flex:0 0 100%;${pic(p)}">${i.s}</div>`).join('')}</div><span class="price">${i.p.toLocaleString('ru')} ₽</span><p>W${i.w} / L${i.l} · ${sold?'Продано':'● В наличии'}</p><hr><h3>Описание</h3><p>${i.d}</p><h3>Характеристики</h3><div class="spec"><span>Бренд</span><span>${i.b}</span><span>Модель</span><span>${i.m}</span><span>Размер (W/L)</span><span>W${i.w} / L${i.l}</span><span>Состояние</span><span>${i.c}</span></div><br><div class="two"><button class="main" data-buy ${sold?'disabled':''}>${sold?'Продано':'Купить'}</button><button data-fav="${id}">${fav.includes(id)?'♥ В избранном':'♡ В избранное'}</button></div><p id="note"></p><div class="two"><button data-edit="${id}">Изменить</button><button data-sold="${id}">${sold?'Вернуть в наличие':'Отметить проданным'}</button><button data-del="${id}">Удалить</button></div>`;
+ $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i.b} ${i.m}</h2><div style="display:flex;overflow:auto;gap:8px">${(i.ph?.length?i.ph:['']).map(p=>`<div class="ph" style="flex:0 0 100%;${pic(p)}">${i.s}</div>`).join('')}</div><span class="price">${i.p.toLocaleString('ru')} ₽</span><p>W${i.w} / L${i.l} · ${sold?'Продано':'● В наличии'}</p><hr><h3>Описание</h3><p>${i.d}</p><h3>Характеристики</h3><div class="spec"><span>Бренд</span><span>${i.b}</span><span>Модель</span><span>${i.m}</span><span>Размер (W/L)</span><span>W${i.w} / L${i.l}</span><span>Состояние</span><span>${i.c}</span></div><br><div class="two"><button class="main" data-buy ${sold?'disabled':''}>${sold?'Продано':i.c==='Скоро'?'Забронировать':'Купить'}</button><button data-fav="${id}">${fav.includes(id)?'♥ В избранном':'♡ В избранное'}</button></div><p id="note"></p><div class="two"><button data-edit="${id}">Изменить</button><button data-sold="${id}">${sold?'Вернуть в наличие':'Отметить проданным'}</button><button data-del="${id}">Удалить</button></div>`;
  $('sheet').hidden=false;
 }
 document.onclick=e=>{
@@ -110,7 +118,7 @@ document.onclick=e=>{
  if('adv' in d){adv=!adv;render()}
  if('close' in d){$('sheet').hidden=true;render()}
  if(d.fav){const id=+d.fav;fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];api('fav',{ids:fav});open_(id)}
- if('buy' in d){const t=$('sheet').querySelector('h2').textContent+', '+$('sheet').querySelector('p').textContent.split('·')[0].trim()+', '+$('sheet').querySelector('.price').textContent;tg?.openTelegramLink('https://t.me/Dam0n1999?text='+encodeURIComponent('Здравствуйте! Хочу купить '+t))};
+ if('buy' in d){const t=$('sheet').querySelector('h2').textContent+', '+$('sheet').querySelector('p').textContent.split('·')[0].trim()+', '+$('sheet').querySelector('.price').textContent;tg?.openTelegramLink('https://t.me/Dam0n1999?text='+encodeURIComponent('Здравствуйте! '+(b.textContent==='Забронировать'?'Хочу забронировать ':'Хочу купить ')+t))};
  if('season' in d){manual=d.season||null;api('season',{season:manual});season();render()}
  if('reset' in d){q=size=sort=model=len=cond=max='';render()}
 };
@@ -154,7 +162,7 @@ let edit=null;
 const keep=()=>{try{localStorage.setItem('items',JSON.stringify(items));return true}catch(e){return false}};
 function form(i){
  edit=i;const f=(k,t,type='text')=>`<input id="f_${k}" type="${type}" placeholder="${t}" value="${i?.[k]??''}">`;
- $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i?'Изменить':'Новое объявление'}</h2><div class="two">${f('b','Бренд')}${f('m','Модель')}${f('w','Размер W','number')}${f('l','Размер L','number')}${f('p','Цена, ₽','number')}<select id="f_c">${['Новые','Отличное','Хорошее'].map(c=>`<option ${i?.c===c?'selected':''}>${c}</option>`).join('')}</select></div><p>${f('d','Описание и замеры')}</p><p>Фото (до 5)<br><input id="f_ph" type="file" accept="image/*" multiple></p><button class="main" data-save>Опубликовать</button><p id="note"></p>`;
+ $('sheet').innerHTML=`<button data-close>← Назад</button><h2>${i?'Изменить':'Новое объявление'}</h2><div class="two">${f('b','Бренд')}${f('m','Модель')}${f('w','Размер W','number')}${f('l','Размер L','number')}${f('p','Цена, ₽','number')}<select id="f_c">${['Новые','Отличное','Хорошее','Скоро'].map(c=>`<option ${i?.c===c?'selected':''}>${c}</option>`).join('')}</select></div><p>${f('d','Описание и замеры')}</p><p>Фото (до 5)<br><input id="f_ph" type="file" accept="image/*" multiple></p><button class="main" data-save>Опубликовать</button><p id="note"></p>`;
  $('sheet').hidden=false;
 }
 const small=async f=>{const b=await createImageBitmap(f),k=Math.min(1,600/b.width),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
